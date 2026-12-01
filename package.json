@@ -1,0 +1,7 @@
+{
+  "name": "rahulvuta-com",
+  "private": true,
+  "scripts": {
+    "build": "rm -rf out && mkdir out && cp -R index.html styles.css app.js content.js demos.js bots.js assets out/"
+  }
+}

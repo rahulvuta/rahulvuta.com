@@ -3,6 +3,6 @@ services:
     name: rahul-vuta-portfolio
     runtime: static
     branch: main
-    buildCommand: ""
-    staticPublishPath: .
+    buildCommand: npm run build
+    staticPublishPath: ./out
     autoDeployTrigger: commit
