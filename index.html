@@ -78,6 +78,22 @@
     </div>
   </main>
 </div>
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro-in">
+    <img class="intro-me" src="assets/avatar.png" alt="">
+    <p class="intro-name"><span>Rahul</span> <span>Vuta</span></p>
+    <p class="intro-line">builds software for people who usually get skipped</p>
+  </div>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('intro');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.remove();
+  var done = function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 500); };
+  var t = setTimeout(done, 2300);
+  el.addEventListener('click', function () { clearTimeout(t); done(); });
+})();
+</script>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div id="track"></div>

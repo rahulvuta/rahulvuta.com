@@ -400,3 +400,16 @@ body:not([data-route="home"]) .cwrap { transition: transform .5s var(--ease); }
   .lib { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- opening intro: ~2.3s, click to skip ---------- */
+.intro { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); cursor: pointer; transition: opacity .5s var(--ease), transform .5s var(--ease); }
+.intro.out { opacity: 0; transform: scale(1.04); pointer-events: none; }
+.intro-in { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 0 24px; }
+.intro-me { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); animation: intro-pop .6s var(--ease) both; }
+.intro-name { font-size: clamp(30px, 6vw, 46px); font-weight: 600; letter-spacing: -.03em; }
+.intro-name span { display: inline-block; animation: intro-up .6s var(--ease) both; animation-delay: .25s; }
+.intro-name span + span { animation-delay: .38s; color: var(--accent-hi); }
+.intro-line { font: 14px/1.4 var(--mono); color: var(--muted); clip-path: inset(0 100% 0 0); animation: intro-type .9s steps(50, end) .8s forwards; }
+@keyframes intro-pop { from { opacity: 0; transform: scale(.6); } }
+@keyframes intro-up { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+@keyframes intro-type { to { clip-path: inset(0 0 0 0); } }
