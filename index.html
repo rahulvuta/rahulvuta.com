@@ -33,6 +33,7 @@
         <p class="s-label">Pinned</p>
         <div id="pins"></div>
         <p class="s-label">Projects</p>
+        <p class="spot-tip">Each folder is a project. Open one to meet its agents.</p>
         <div id="tree"></div>
       </div>
     </aside>
@@ -74,6 +75,10 @@
         </form>
         <p class="hint" id="hint"></p>
         <div class="sugg" id="sugg"></div>
+        <div class="cue" id="cue" aria-hidden="true">
+          <span class="cue-m" hidden><i></i></span><!-- old mouse cue: drop `hidden` (and hide .cue-p) to bring it back -->
+          <span class="cue-p">scroll to start the chat<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+        </div>
       </div>
     </div>
   </main>

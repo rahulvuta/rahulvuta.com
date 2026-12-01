@@ -37,7 +37,7 @@
   const still = BOT.still;
   const shell = $('#shell'), main = $('#main'), home = $('#home'), view = $('#view');
   const stage = $('#stage'), feed = $('#feed'), col = $('#col');
-  const cwrap = $('#cwrap'), hero = $('#hero'), form = $('#composer'), hint = $('#hint'), sugg = $('#sugg'), down = $('#down');
+  const cue = $('#cue'), cwrap = $('#cwrap'), hero = $('#hero'), form = $('#composer'), hint = $('#hint'), sugg = $('#sugg'), down = $('#down');
   const scripted = $('#scripted'), typed = $('#typed'), ph = $('#ph'), ccaret = $('#ccaret'), ask = $('#ask'), go = $('#go');
   const DISCLAIMER = 'rahul-1 is a script, not a model. Rahul wrote every answer.';
   const VOICE = "Voice is off. rahul-1 can only read what Rahul wrote.";
@@ -88,6 +88,27 @@
         noise.style.opacity = 0.5 * (1 - b);
         label.style.opacity = t < 1 ? 1 : 0;
         label.lastChild.textContent = b < 0.01 ? 'Creating image' : b < 0.6 ? 'Adding detail' : 'Almost there';
+      },
+    };
+  }
+  // "Generative UI": a skeleton card that builds itself, items sliding in one by one as t goes 0..1.
+  function genUI(file, inner) {
+    const el = make('ui', `<div class="ui-h"><span class="spin"></span><span class="ui-l"></span><code>${esc(file)}</code></div><div class="ui-c"><div class="ui-skel"><i></i><i></i><i></i></div><div class="ui-b">${inner}</div></div>`);
+    const spin = $('.ui-h .spin', el), lbl = $('.ui-l', el), skel = $('.ui-skel', el), items = $$('[data-i]', el);
+    return {
+      el,
+      update(t) {
+        const done = t >= 1;
+        spin.hidden = done;
+        lbl.textContent = done ? 'Built a view' : 'Building a view';
+        skel.style.opacity = 1 - seg(t, 0.2, 0.4);
+        const n = items.length, w = 0.55 / n;
+        items.forEach((it, i) => {
+          const k = seg(t, 0.35 + i * w, 0.35 + (i + 1) * w + 0.08);
+          it.style.opacity = k;
+          it.style.transform = `translateY(${(1 - k) * 12}px) scale(${0.97 + 0.03 * k})`;
+        });
+        el.classList.toggle('built', done);
       },
     };
   }
@@ -175,10 +196,14 @@
   add('tags', 1.6, tg, (t) => { tg.hidden = t === 0; tgUp(t); }, rb);
 
   const tn = tool('Running', 'Ran', 'git log --author=rahul --since="1 month ago"', C.now.map((s) => `<span class="h">${hash(s)}</span>${esc(s)}`), `${C.now.length} commits`);
-  add('now', 1.5 + C.now.length * 0.8, tn.el, (t) => { tn.el.hidden = t === 0; tn.update(t); }, rb);
+  add('nowTool', 1.2 + C.now.length * 0.5, tn.el, (t) => { tn.el.hidden = t === 0; tn.update(t); }, rb);
+  const un = genUI('now.tsx', `<p class="ui-t" data-i>Right now</p>${C.now.map((x) => `<div class="ui-now" data-i><span class="live"><i></i>in progress</span><b>${esc(x)}</b><span class="bar"><i></i></span></div>`).join('')}`);
+  add('now', 2.5 + C.now.length * 0.5, un.el, (t) => { un.el.hidden = t === 0; un.update(t); }, rb);
 
   const tw = tool('Searching', 'Searched', 'wins.txt', C.wins.map((w) => `<span class="y">${esc(w.year || '----')}</span><b>${esc(w.what)}</b>${esc(w.where)}${w.note ? ` <span class="n">· ${esc(w.note)}</span>` : ''}`), `${C.wins.length} matches`);
-  add('wins', 1.5 + C.wins.length * 0.7, tw.el, (t) => { tw.el.hidden = t === 0; tw.update(t); }, rb);
+  add('winsTool', 1.2 + C.wins.length * 0.4, tw.el, (t) => { tw.el.hidden = t === 0; tw.update(t); }, rb);
+  const uw = genUI('wins.tsx', `<p class="ui-t" data-i>Trophy shelf</p><div class="ui-wins">${C.wins.map((w, i) => `<div class="ui-win${i === 0 ? ' lead' : ''}" data-i>${i === 0 ? svg(I.trophy, 26) : ''}<span class="y">${esc(w.year || '')}</span><b>${esc(w.what)}</b><span>${esc(w.where)}</span>${w.note ? `<small>${esc(w.note)}</small>` : ''}</div>`).join('')}</div>`);
+  add('wins', 2.5 + C.wins.length * 0.5, uw.el, (t) => { uw.el.hidden = t === 0; uw.update(t); }, rb);
 
   const [eb, ebUp] = say(C.ending);
   add('ending', Math.max(3, C.ending.join('').length / 30), eb, (t) => { eb.hidden = t === 0; ebUp(t); }, rb);
@@ -207,7 +232,7 @@
   ].map(([ic, text, jump]) => `<a class="sg" href="#/" data-jump="${jump}">${svg(ic, 20)}<span>${esc(text)}</span></a>`).join('')
     + `<a class="sg" href="#/work">${svg(I.folder, 20)}<span>Show me his projects</span></a>`;
 
-  let U = 100, lift = 0;
+  let U = 100, lift = 0, spotted = false;
   function setGo(s) {
     if (go.dataset.s === s) return;
     go.dataset.s = s;
@@ -234,11 +259,13 @@
     // the face follows the reply: thinking through tool calls, talking while text streams
     const mid = (id) => { const x = T(id); return x > 0 && x < 1; };
     const talking = ['aboutText', 'tags', 'ending'].some(mid);
-    r1.set(T('ending') >= 1 ? 'happy' : talking ? 'talk' : ['think', 'about', 'photo', 'now', 'wins'].some(mid) ? 'think' : 'idle');
+    r1.set(T('ending') >= 1 ? 'happy' : talking ? 'talk' : ['think', 'about', 'photo', 'nowTool', 'now', 'winsTool', 'wins'].some(mid) ? 'think' : 'idle');
     if (talking) r1.talk(moving ? 0.25 + 0.6 * Math.abs(Math.sin(pos * 9)) : 0.12);
     mark('pin:aboutText', tSend > 0 && T('tags') < 1);
-    mark('pin:now', mid('now'));
-    mark('pin:wins', mid('wins'));
+    mark('pin:now', mid('nowTool') || mid('now'));
+    mark('pin:wins', mid('winsTool') || mid('wins'));
+    cue.classList.toggle('off', pos > 0.15 || tSend > 0);
+    if (done !== spotted) { spotted = done; if (done) spotlight(); else shell.classList.remove('spot'); } // reaching the end points at the projects
   }
 
   function render(pos, moving) {
@@ -257,7 +284,8 @@
     cwrap.style.transform = 'none';
     hero.hidden = sugg.hidden = false;
     const m = main.getBoundingClientRect(), c = form.getBoundingClientRect(), top = 48;
-    const gTop = c.top - 26 - hero.offsetHeight, gBot = c.bottom + 12 + sugg.offsetHeight;
+    cue.style.setProperty('--sh', `${sugg.offsetHeight}px`);
+    const gTop = c.top - 26 - hero.offsetHeight, gBot = c.bottom + 12 + sugg.offsetHeight + (onHome ? 56 : 0);
     const want = m.top + top + (m.height - top - (gBot - gTop)) * 0.42;
     lift = Math.max(0, gTop - want, gBot - m.bottom + 16);
     hero.hidden = hh; sugg.hidden = sh; cwrap.style.transform = tr;
@@ -628,6 +656,7 @@
     if (!pg) { location.replace('#/'); return; }
 
     closeNav();
+    shell.classList.remove('spot');
     hurry();
     live = null;
     viewId++;
@@ -671,7 +700,7 @@
     hero.hidden = sugg.hidden = true;
     cwrap.style.transform = '';
     ask.placeholder = 'Ask rahul-1';
-    if (pg === 'work') viewWork();
+    if (pg === 'work') { viewWork(); spotlight(); }
     else if (pg === 'chat') viewChat(p, a);
     else if (pg === 'library') viewLibrary();
     else viewLinks();
@@ -679,6 +708,15 @@
     updDown();
     refreshGo();
   }
+
+  // "Show me his projects": spotlight the folders in the sidebar so it's obvious they're the way in.
+  function spotlight() {
+    if (mobile.matches) return;
+    shell.classList.remove('collapsed', 'spot');
+    void shell.offsetWidth; // restart the animation
+    shell.classList.add('spot');
+  }
+  $('#side').addEventListener('pointerenter', () => shell.classList.remove('spot'));
 
   addEventListener('hashchange', route);
   route();
