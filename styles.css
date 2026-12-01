@@ -52,7 +52,13 @@ body:not([data-route="home"]) #track { height: 0 !important; }
 .f-h > svg:last-child { color: var(--faint); opacity: 0; transform: rotate(-90deg); transition: transform .2s var(--ease), opacity .15s; }
 .f-h:hover > svg:last-child, .f-h:focus-visible > svg:last-child { opacity: 1; }
 .f-h[aria-expanded="true"] > svg:last-child { transform: none; }
-.f-h[aria-expanded="false"] + .f-kids { display: none; }
+/* grid rows 0fr <-> 1fr animates to the content's real height; visibility keeps closed rows out of tab order */
+.f-kids { display: grid; grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .38s var(--ease), opacity .3s var(--ease), visibility 0s; }
+.f-in { min-height: 0; overflow: hidden; }
+.f-in > .s-row { transition: transform .38s var(--ease); }
+.f-h[aria-expanded="false"] + .f-kids { grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .32s var(--ease), opacity .2s ease, visibility 0s .32s; }
+.f-h[aria-expanded="false"] + .f-kids .s-row { transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) { .f-kids, .f-in > .s-row { transition: none !important; } }
 .s-row.chat { padding-left: 38px; }
 .s-row.sub { min-height: 32px; padding-left: 56px; font-size: 14px; color: var(--ink-2); }
 .s-row.sub small { margin-left: 7px; font-size: 13px; color: var(--faint); }
@@ -454,16 +460,25 @@ body:not([data-route="home"]) .cue { display: none; }
 .ui-win.lead b { font-size: 26px; }
 
 /* ---------- "show me his projects": spotlight the sidebar folders ---------- */
-.spot-tip { display: none; }
-.shell.spot .spot-tip { display: block; margin: 4px 8px 6px; padding: 9px 12px; border-radius: 10px; background: var(--accent); color: #fff; font-size: 13px; line-height: 1.35; animation: rise .5s var(--ease) both, tipnudge 1.6s ease-in-out .6s 3; }
-.shell.spot #tree { position: relative; border-radius: 12px; animation: ring 2s ease-out 3; }
+/* Everything eases in and back out with transitions, so ending the spotlight never snaps. */
+.spot-tip { max-height: 0; margin: 0 8px; padding: 0 12px; overflow: hidden; border-radius: 10px; background: var(--accent); color: #fff; font-size: 13px; line-height: 1.35; opacity: 0; transform: translateY(-4px); transition: opacity .5s var(--ease), transform .5s var(--ease), max-height .6s var(--ease) .1s, margin .6s var(--ease) .1s, padding .6s var(--ease) .1s; }
+.shell.spot .spot-tip { max-height: 80px; margin: 4px 8px 6px; padding: 9px 12px; opacity: 1; transform: none; transition: opacity .5s var(--ease) .1s, transform .5s var(--ease) .1s, max-height .5s var(--ease), margin .5s var(--ease), padding .5s var(--ease); }
+#tree { border-radius: 12px; box-shadow: 0 0 0 1px transparent; transition: box-shadow .8s var(--ease), background .8s var(--ease); }
+.shell.spot #tree { box-shadow: 0 0 0 1px rgba(163, 43, 65, .5); background: rgba(163, 43, 65, .06); }
 .shell.spot #tree .f-h { animation: wave 1.2s ease-in-out both; }
 .shell.spot #tree .fold:nth-child(2) .f-h { animation-delay: .1s; } .shell.spot #tree .fold:nth-child(3) .f-h { animation-delay: .2s; }
 .shell.spot #tree .fold:nth-child(4) .f-h { animation-delay: .3s; } .shell.spot #tree .fold:nth-child(5) .f-h { animation-delay: .4s; }
 .shell.spot #tree .fold:nth-child(6) .f-h { animation-delay: .5s; }
-.shell.spot #pins, .shell.spot .rail, .shell.spot .main { animation: dim 3.2s ease both; }
-@keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(163, 43, 65, .55); } 100% { box-shadow: 0 0 0 14px rgba(163, 43, 65, 0); } }
+#pins, .rail, .main { transition: opacity .8s var(--ease); }
+.shell.spot #pins, .shell.spot .rail, .shell.spot .main { opacity: .4; }
 @keyframes wave { 40% { background: rgba(163, 43, 65, .3); transform: translateX(4px); } }
-@keyframes tipnudge { 50% { transform: translateY(3px); } }
-@keyframes dim { 0%, 100% { opacity: 1; } 15%, 70% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .cue-p svg, .cue-m i, .ui-now .bar i, .shell.spot * { animation: none !important; } }
+
+/* ghost cursor that demos opening and closing a project folder */
+.demo-cur { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); transition: transform .75s var(--ease), opacity .4s var(--ease); }
+.demo-cur.on { opacity: 1; }
+.demo-cur svg { display: block; transition: transform .12s; }
+.demo-cur.press svg { transform: scale(.85); }
+.demo-cur::after { content: ''; position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--accent-hi); opacity: 0; }
+.demo-cur.press::after { animation: tap .45s var(--ease); }
+@keyframes tap { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.5); } }

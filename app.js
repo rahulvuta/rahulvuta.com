@@ -265,7 +265,7 @@
     mark('pin:now', mid('nowTool') || mid('now'));
     mark('pin:wins', mid('winsTool') || mid('wins'));
     cue.classList.toggle('off', pos > 0.15 || tSend > 0);
-    if (done !== spotted) { spotted = done; if (done) spotlight(); else shell.classList.remove('spot'); } // reaching the end points at the projects
+    if (done !== spotted) { spotted = done; if (done) spotlight(); else { shell.classList.remove('spot'); stopDemo(); } } // reaching the end points at the projects
   }
 
   function render(pos, moving) {
@@ -602,13 +602,13 @@
   const tree = $('#tree');
   tree.innerHTML = C.projects.map((p) => `<div class="fold" data-p="${esc(p.id)}">
     <button class="s-row f-h" type="button" aria-expanded="false">${svg(I.folder, 18)}<span>${esc(p.name)}</span>${svg(I.chev, 16)}</button>
-    <div class="f-kids">
+    <div class="f-kids"><div class="f-in">
       <a class="s-row chat" href="#/p/${esc(p.id)}" data-nav="${esc(p.id)}" data-run="${esc(p.id)}"><span>${esc(p.line)}</span><i class="dot"></i></a>
       ${teamOf(p).map((a) => `<a class="s-row sub" href="#/p/${esc(p.id)}/${a.id}" data-nav="${esc(p.id)}/${a.id}" data-run="${esc(p.id)}/${a.id}"><span>${a.name}<small>${esc(a.role)}</small></span><i class="dot"></i></a>`).join('')}
-    </div></div>`).join('');
+    </div></div></div>`).join('');
   const setOpen = (f, on) => f.querySelector('.f-h').setAttribute('aria-expanded', String(on));
-  $$('.fold', tree).forEach((f, i) => {
-    setOpen(f, i === 0);
+  $$('.fold', tree).forEach((f) => {
+    setOpen(f, false);
     f.querySelector('.f-h').onclick = () => setOpen(f, f.querySelector('.f-h').getAttribute('aria-expanded') !== 'true');
   });
 
@@ -657,6 +657,8 @@
 
     closeNav();
     shell.classList.remove('spot');
+    clearTimeout(spotT);
+    stopDemo();
     hurry();
     live = null;
     viewId++;
@@ -712,11 +714,37 @@
   // "Show me his projects": spotlight the folders in the sidebar so it's obvious they're the way in.
   function spotlight() {
     if (mobile.matches) return;
-    shell.classList.remove('collapsed', 'spot');
-    void shell.offsetWidth; // restart the animation
+    const intro = document.getElementById('intro');
+    if (intro) { clearTimeout(spotT); spotT = setTimeout(spotlight, 250); return; } // wait for the opening intro to clear
+    shell.classList.remove('collapsed');
     shell.classList.add('spot');
+    clearTimeout(spotT);
+    spotT = setTimeout(() => shell.classList.remove('spot'), 4200); // fades out via CSS transitions
+    demo();
   }
-  $('#side').addEventListener('pointerenter', () => shell.classList.remove('spot'));
+  let spotT = 0;
+
+  // A ghost cursor opens the first folder and closes it again, to show the folders expand.
+  const cursor = document.body.appendChild(make('demo-cur', '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 3l14 8-6.2 1.6L10 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'));
+  let demoT = [];
+  function stopDemo() { demoT.forEach(clearTimeout); demoT = []; cursor.classList.remove('on', 'press'); }
+  function demo() {
+    stopDemo();
+    if (still) return;
+    const f = $('.fold', tree), h = f.querySelector('.f-h');
+    const at = (ms, fn) => demoT.push(setTimeout(fn, ms));
+    const moveTo = (dx, dy) => { const b = h.getBoundingClientRect(); cursor.style.transform = `translate(${b.left + dx}px, ${b.top + dy}px)`; };
+    const click = () => {
+      cursor.classList.add('press');
+      setOpen(f, h.getAttribute('aria-expanded') !== 'true');
+      at(200, () => cursor.classList.remove('press'));
+    };
+    at(600, () => { cursor.style.transition = 'none'; moveTo(170, 110); void cursor.offsetWidth; cursor.style.transition = ''; cursor.classList.add('on'); });
+    at(700, () => moveTo(70, 18));
+    at(1500, click);
+    at(2700, click);
+    at(3200, () => { moveTo(150, 90); cursor.classList.remove('on'); });
+  }
 
   addEventListener('hashchange', route);
   route();
