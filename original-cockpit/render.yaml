@@ -1,8 +1,0 @@
-services:
-  - type: web
-    name: rahul-vuta-portfolio
-    runtime: static
-    branch: main
-    buildCommand: npm run build
-    staticPublishPath: ./out
-    autoDeployTrigger: commit
